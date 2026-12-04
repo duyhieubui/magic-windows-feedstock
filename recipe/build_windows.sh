@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euxo pipefail
+
+lib=$(cygpath -am "$LIBRARY_PREFIX")
+python=$(cygpath -am "$MAGIC_BUILD_PYTHON")
+recipe=$(cygpath -u "$RECIPE_DIR")
+mkdir -p conda-tcl-config
+cat > conda-tcl-config/tclConfig.sh <<EOF
+TCL_VERSION='8.6'
+TCL_EXEC_PREFIX='$lib'
+TCL_LIB_SPEC='-L$lib/lib -ltcl86t'
+TCL_STUB_LIB_SPEC='-L$lib/lib -ltclstub86'
+TCL_INCLUDE_SPEC='-I$lib/include'
+TCL_LIB_FILE='tcl86t.lib'
+EOF
+
+# Use the same MinGW ABI as the Windows dependency packages. MSYS is only
+# needed for the build tools; the installed executable and Tcl DLL are native.
+export CC=x86_64-w64-mingw32-gcc
+export CFLAGS='-O2 -std=gnu17 -fpermissive -Wno-incompatible-pointer-types -Wno-implicit-function-declaration'
+export CPPFLAGS="-I$lib/include"
+export LDFLAGS="-L$lib/lib"
+bash ./configure --host=x86_64-w64-mingw32 --prefix="$lib" \
+    --without-x --without-tk --without-cairo --without-opengl \
+    --disable-locking --disable-threads --disable-magic-builddate \
+    --with-tcl="$(pwd)/conda-tcl-config" \
+    --with-tclincls="$lib/include" --with-tcllibs="$lib/lib"
+grep -Eq '^ZLIB_FLAG[[:space:]]*=[[:space:]]+-lz' defs.mak
+
+flags=(SHDLIB_EXT=.dll 'LDDL_FLAGS=-shared -Wl,--export-all-symbols'
+       TOP_EXTRA_LIBS=-lws2_32 "MCPP=$python \${MAGICSRC}/scripts/preproc.py -ccomm")
+make -j"${CPU_COUNT:-2}" "${flags[@]}"
+make "${flags[@]}" install
+
+rm -f "$lib/bin/"{magic,ext2spice,ext2sim} "$lib/lib/magic/tcl/"{magicexec,magicdnull}.exe
+"$CC" -std=c17 -O2 -I"$lib/include" -o "$lib/bin/magic.exe" \
+    "$recipe/magic_main.c" "$lib/lib/tcl86t.lib"

@@ -1,0 +1,55 @@
+schema_version: 1
+
+package:
+  name: magic
+  version: "8.3.678"
+
+source:
+  url: https://codeload.github.com/RTimothyEdwards/magic/tar.gz/refs/tags/8.3.678
+  sha256: 3f47b68d3ca2c0ef1cdf18916581a5ac3a529ecc83c6ad0d7cd8e1800d2c3614
+  patches:
+    - windows-headless.patch
+
+build:
+  number: 0
+  skip: not (win and x86_64)
+
+requirements:
+  build:
+    - gcc_win-64 15.*
+    - m2-bash
+    - m2-coreutils
+    - m2-diffutils
+    - m2-findutils
+    - m2-gawk
+    - m2-grep
+    - m2-make
+    - m2-sed
+    - python 3.12.*
+  host:
+    - tk 8.6.*
+    - zlib
+  run:
+    - ${{ pin_compatible('tk', upper_bound='x.x') }}
+    - libgcc >=15
+
+tests:
+  - script:
+      - magic --version
+      - magic -dnull -noconsole smoke.tcl
+      - if not exist smoke.mag exit /b 1
+      - if not exist smoke.gds exit /b 1
+    files:
+      recipe:
+        - smoke.tcl
+
+about:
+  homepage: https://opencircuitdesign.com/magic/
+  repository: https://github.com/RTimothyEdwards/magic
+  license: MIT
+  license_file: LICENSE
+  summary: Headless Magic VLSI layout, extraction, and DRC for Windows
+
+extra:
+  recipe-maintainers:
+    - duyhieubui
