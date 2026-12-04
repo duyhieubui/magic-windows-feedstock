@@ -39,6 +39,15 @@ flags=(SHDLIB_EXT=.dll 'LDDL_FLAGS=-shared -Wl,--export-all-symbols'
 make -j"${CPU_COUNT:-2}" "${flags[@]}"
 make "${flags[@]}" install
 
+# The upstream HTML aliases are installed as symlinks, which Windows conda
+# packages cannot reliably deploy. Preserve the same URLs as regular files.
+for alias in "$lib/lib/magic/doc/html/"{calma,ext}.html; do
+    if [[ -L "$alias" ]]; then
+        cp -L "$alias" "$alias.copy"
+        rm "$alias"
+        mv "$alias.copy" "$alias"
+    fi
+done
 rm -f "$lib/bin/"{magic,ext2spice,ext2sim} "$lib/lib/magic/tcl/"{magicexec,magicdnull}.exe
 "$CC" -std=c17 -O2 -I"$lib/include" -o "$lib/bin/magic.exe" \
     "$recipe/magic_main.c" "$lib/lib/tcl86t.lib"
