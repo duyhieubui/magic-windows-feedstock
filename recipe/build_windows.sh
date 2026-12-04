@@ -30,6 +30,9 @@ bash ./configure --host=x86_64-w64-mingw32 --prefix="$install_root" \
     --with-tclincls="$lib/include" --with-tcllibs="$lib/lib"
 grep -Eq '^ZLIB_FLAG[[:space:]]*=[[:space:]]+-lz' defs.mak
 
+# Conda names the Windows executable python.exe; invoke the generator directly
+# instead of relying on configure's python3 shebang.
+"$python" scripts/makedbh database/database.h.in database/database.h
 flags=(SHDLIB_EXT=.dll 'LDDL_FLAGS=-shared -Wl,--export-all-symbols'
        "MAGICSRC=$src" "BUILD_TOP=$src"
        TOP_EXTRA_LIBS=-lws2_32 "MCPP=$python \${MAGICSRC}/scripts/preproc.py -ccomm")
