@@ -11,7 +11,7 @@ source:
     - windows-headless.patch
 
 build:
-  number: 0
+  number: 1
   skip: not (win and x86_64)
 
 requirements:
