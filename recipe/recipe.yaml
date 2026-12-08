@@ -10,9 +10,10 @@ source:
   patches:
     - windows-headless.patch
     - windows-stream-modes.patch
+    - windows-zlib-offsets.patch
 
 build:
-  number: 4
+  number: 5
   skip: not (win and x86_64)
 
 requirements:
@@ -29,7 +30,7 @@ requirements:
     - python 3.12.*
   host:
     - tk 8.6.*
-    - zlib
+    - zlib >=1.3.2,<2
   run:
     - ${{ pin_compatible('tk', upper_bound='x.x') }}
     - libgcc >=15

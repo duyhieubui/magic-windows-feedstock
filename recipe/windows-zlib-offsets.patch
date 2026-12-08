@@ -1,0 +1,30 @@
+Match the 64-bit z_off_t ABI of conda-forge's Windows zlib 1.3.2.
+Magic's HAVE_UNISTD_H would otherwise make zlib.h choose MinGW's 32-bit
+off_t, so negative gzseek offsets are passed as large positive values.
+
+--- a/utils/magic.h
++++ b/utils/magic.h
+@@ -26,6 +26,10 @@
+ #include <stdint.h>
+ 
+ #ifdef HAVE_ZLIB
++#if defined(_WIN32) && !defined(z_off_t)
++/* Match the Windows zlib package, not MinGW's off_t. */
++#define z_off_t long long
++#endif
+ #include <zlib.h>
+ #endif
+ 
+--- a/utils/path.c
++++ b/utils/path.c
+@@ -33,10 +33,6 @@
+ #include <fcntl.h>
+ #include <unistd.h>
+ 
+-#ifdef HAVE_ZLIB
+-#include <zlib.h>
+-#endif
+-
+ #include "tcltk/tclmagic.h"
+ #include "utils/magic.h"
+ 

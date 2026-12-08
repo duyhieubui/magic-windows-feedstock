@@ -27,6 +27,9 @@ set gds [read $f]
 close $f
 set size [string length $gds]
 set offset 0
+set structure_start -1
+set structure_end -1
+set name_offset -1
 set found_name 0
 set found_xy 0
 set found_end 0
@@ -37,9 +40,12 @@ while {$offset + 4 <= $size} {
     if {$length < 4 || $length % 2 != 0 || $offset + $length > $size} {
         error "Invalid GDS record at byte $offset (length $length)"
     }
+    if {$type == 5} { set structure_start $offset }
+    if {$type == 7} { set structure_end [expr {$offset + $length - 1}] }
     if {$type == 6 && $datatype == 6 && $length == 10 &&
         [string range $gds [expr {$offset + 4}] [expr {$offset + 9}]] eq "smoke\x00"} {
         set found_name 1
+        set name_offset [expr {$offset + 4}]
     }
     if {$type == 16 && $datatype == 3 && $length >= 20} { set found_xy 1 }
     incr offset $length
@@ -50,6 +56,20 @@ while {$offset + 4 <= $size} {
 }
 if {!$found_name || !$found_xy || !$found_end} {
     error "GDS output lacks the expected structure, geometry, or ENDLIB record"
+}
+
+# The first cell already exists. Skipping it must seek back to the next
+# BGNSTR record and still import the second cell from this library.
+set structure [string range $gds $structure_start $structure_end]
+set name_pos [expr {$name_offset - $structure_start}]
+set later [string replace $structure $name_pos [expr {$name_pos + 4}] later]
+set f [open reread.gds wb]
+puts -nonewline $f [string range $gds 0 $structure_end]$later[string range $gds [expr {$structure_end + 1}] end]
+close $f
+gds noduplicates true
+gds read reread.gds
+if {[lsearch -exact [cellname list allcells] later] < 0} {
+    error "GDS import did not resume after the existing cell"
 }
 close [open smoke.ok w]
 quit -noprompt
