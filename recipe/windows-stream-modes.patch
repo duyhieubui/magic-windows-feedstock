@@ -1,0 +1,35 @@
+Write uncompressed GDS in binary mode to prevent Windows from inserting
+CR bytes into the stream. Also keep .mag layout files LF-only so that the
+on-disk size and truncation offsets agree with DBCellWriteFile's count.
+
+--- a/commands/CmdCD.c
++++ b/commands/CmdCD.c
+@@ -1066,7 +1066,7 @@
+     {
+ 
+ #endif
+-	fp = PaOpen(namep, "w", (dotptr == NULL) ? ".gds" : "", ".", (char *) NULL, (char **)NULL);
++	fp = PaOpen(namep, "wb", (dotptr == NULL) ? ".gds" : "", ".", (char *) NULL, (char **)NULL);
+ 	if (fp == (FILE *)NULL)
+ 	{
+ 	    TxError("Cannot open %s%s to write GDS-II stream output\n", namep,
+--- a/database/DBio.c
++++ b/database/DBio.c
+@@ -4968,7 +4968,7 @@
+      * If so, write to the temp file and then rename it after
+      * we're done.
+      */
+-    if ((tmpf = fopen(tmpname, "w")))
++    if ((tmpf = fopen(tmpname, "wb")))
+     {
+ 	result = DBCellWriteFile(cellDef, tmpf);
+ 	(void) fclose(tmpf);
+@@ -5025,7 +5025,7 @@
+ 	 * file (in effect, we're pre-reserving space for it).
+ 	 */
+-	realf = fopen(expandname, "a");
++	realf = fopen(expandname, "ab");
+ 	if (realf == (FILE *) NULL)
+ 	{
+ 	    perror(expandname);
+ 	    result = FALSE;

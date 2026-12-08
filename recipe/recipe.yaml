@@ -9,9 +9,10 @@ source:
   sha256: 3f47b68d3ca2c0ef1cdf18916581a5ac3a529ecc83c6ad0d7cd8e1800d2c3614
   patches:
     - windows-headless.patch
+    - windows-stream-modes.patch
 
 build:
-  number: 3
+  number: 4
   skip: not (win and x86_64)
 
 requirements:
@@ -37,8 +38,7 @@ tests:
   - script:
       - magic --version
       - magic -dnull -noconsole smoke.tcl
-      - if not exist smoke.mag exit /b 1
-      - if not exist smoke.gds exit /b 1
+      - if not exist smoke.ok exit /b 1
     files:
       recipe:
         - smoke.tcl
